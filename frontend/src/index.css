@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* Dark mode is a class on <html> (set by ThemeContext, remembered per device). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Dojo 2.0 brand: one confident blue ... */
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-300: #93b4fd;
+  --color-brand-400: #6090fa;
+  --color-brand-500: #2f6bf0;
+  --color-brand-600: #1d4ed8;
+  --color-brand-700: #1a40b0;
+  --color-brand-800: #1b358a;
+  --color-brand-900: #182f6d;
+  /* ... on deep navy surfaces */
+  --color-navy-950: #071528;
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #132b4d;
+  --color-navy-700: #1d3a63;
+  --color-navy-600: #2b4c7a;
+  --color-navy-300: #9db0cc;
+  --color-navy-200: #c9d5e6;
+  /* Semantic surfaces (flip in dark mode) */
+  --color-surface: #ffffff;
+  --color-page: #f4f6fa;
+}
+
+/*
+ * Dark theme: instead of restyling every component, the neutral and tint tokens flip.
+ * Cards (bg-surface) go dark, slate text goes light, pale tints become translucent.
+ * Brand buttons, navy panels, metal badges and text-white keep their colours.
+ */
+.dark {
+  color-scheme: dark;
+  --color-surface: #111b2e;
+  --color-page: #0a1221;
+
+  --color-slate-50: #0e1828;
+  --color-slate-100: #18253b;
+  --color-slate-200: #23334f;
+  --color-slate-300: #34476a;
+  --color-slate-400: #7586a4;
+  --color-slate-500: #94a3bd;
+  --color-slate-600: #b3bfd2;
+  --color-slate-700: #cbd5e3;
+  --color-slate-800: #dfe6ef;
+  --color-slate-900: #f1f5f9;
+
+  /* brighter blue on dark surfaces so links and icons keep contrast */
+  --color-brand-500: #6b9af9;
+  --color-brand-600: #3f7bf6;
+  --color-brand-50: rgb(47 107 240 / 0.14);
+  --color-brand-100: rgb(47 107 240 / 0.22);
+  --color-brand-200: rgb(96 144 250 / 0.35);
+  --color-brand-700: #93b4fd;
+  --color-brand-800: #bfd3fe;
+  --color-brand-900: #dbe6fe;
+
+  --color-emerald-50: rgb(16 185 129 / 0.13);
+  --color-emerald-200: rgb(16 185 129 / 0.35);
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-amber-50: rgb(245 158 11 / 0.13);
+  --color-amber-200: rgb(245 158 11 / 0.35);
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-red-50: rgb(239 68 68 / 0.13);
+  --color-red-200: rgb(239 68 68 / 0.35);
+  --color-red-300: rgb(239 68 68 / 0.5);
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-page text-slate-800 antialiased transition-colors;
+  }
+}
+
+@utility card {
+    @apply min-w-0 rounded-2xl border border-slate-200 bg-surface shadow-sm;
+  }
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition [&_svg]:shrink-0
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+@utility btn-primary { @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
+@utility btn-secondary { @apply btn border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50; }
+@utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+@utility input {
+    @apply block w-full rounded-xl border border-slate-300 bg-surface px-3.5 py-2.5 text-sm text-slate-900
+      placeholder:text-slate-400 shadow-sm transition
+      focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
+  }
+@utility input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
+@utility field-error { @apply mt-1 text-xs font-medium text-red-600; }
+
+/* In-app document / video viewer */
+@keyframes viewer-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes viewer-pop { from { opacity: 0; transform: translateY(12px) scale(.985) } to { opacity: 1; transform: none } }
+@utility viewer-fade { animation: viewer-fade .18s ease-out both; }
+@utility viewer-pop { animation: viewer-pop .22s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .viewer-fade, .viewer-pop { animation: none; } }
+
+/* Scrollable without a visible scrollbar (sidebar menu). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar { display: none; }
+}
