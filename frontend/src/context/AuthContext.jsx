@@ -12,9 +12,12 @@ export const ROLE_HOME = {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(tokens.access))
+  // True while an admin is signed in as an employee via "Open as > Employee".
+  const [viewingAsEmployee, setViewingAsEmployee] = useState(tokens.hasAdmin)
 
   const logout = useCallback(() => {
     tokens.clear()
+    setViewingAsEmployee(false)
     setUser(null)
   }, [])
 
@@ -30,7 +33,7 @@ export function AuthProvider({ children }) {
   }, [refreshUser, logout])
 
   useEffect(() => {
-    const onForcedLogout = () => setUser(null)
+    const onForcedLogout = () => { setViewingAsEmployee(false); setUser(null) }
     window.addEventListener('auth:logout', onForcedLogout)
     return () => window.removeEventListener('auth:logout', onForcedLogout)
   }, [])
@@ -42,9 +45,25 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  /** Admin only: sign in as the configured employee and keep the admin session aside. */
+  const openAsEmployee = useCallback(async () => {
+    const { data } = await api.post('/admin/open-as-employee/')
+    tokens.switchTo(data)
+    setViewingAsEmployee(true)
+    setUser(data.user)
+    return data.user
+  }, [])
+
+  /** Leave the employee session and return to the admin's own session. */
+  const backToAdmin = useCallback(async () => {
+    tokens.restoreAdmin()
+    setViewingAsEmployee(false)
+    return refreshUser()
+  }, [refreshUser])
+
   const value = useMemo(
-    () => ({ user, loading, login, logout, refreshUser }),
-    [user, loading, login, logout, refreshUser],
+    () => ({ user, loading, login, logout, refreshUser, viewingAsEmployee, openAsEmployee, backToAdmin }),
+    [user, loading, login, logout, refreshUser, viewingAsEmployee, openAsEmployee, backToAdmin],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

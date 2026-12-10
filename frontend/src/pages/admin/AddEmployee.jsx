@@ -1,10 +1,9 @@
-import { ArrowLeft, Camera, Check, UserPlus } from 'lucide-react'
+import { Camera, Check, UserPlus, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import api, { parseApiError } from '../../api/client'
-import AuthShell from '../../components/AuthShell'
 import PasswordInput from '../../components/PasswordInput'
-import { Alert, Field, Spinner } from '../../components/ui'
+import { Alert, EmpId, Field, PageHeader, Spinner } from '../../components/ui'
 import { formatIdInput, ID_TYPES, idError, IdTypePicker, INDIAN_STATES, pincodeError } from '../../utils/identity'
 
 const EMPTY = {
@@ -27,7 +26,6 @@ function validate(form, photo) {
   if (!form.state) e.state = 'Please choose your state.'
   const pinErr = pincodeError(form.pincode)
   if (pinErr) e.pincode = pinErr
-  if (!photo) e.photo = 'Please upload your photo.'
   if (form.password.length < 8) e.password = 'Password must be at least 8 characters.'
   if (form.password !== form.confirm_password) e.confirm_password = 'Passwords do not match.'
   return e
@@ -35,7 +33,7 @@ function validate(form, photo) {
 
 function Section({ step, title, children }) {
   return (
-    <section className="card p-5 sm:p-6">
+    <section className="card h-full p-5 sm:p-6">
       <div className="mb-5 flex items-center gap-3">
         <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">{step}</span>
         <h2 className="text-base font-semibold text-slate-900">{title}</h2>
@@ -45,8 +43,11 @@ function Section({ step, title, children }) {
   )
 }
 
-export default function Signup() {
-  const navigate = useNavigate()
+/** Admins and supervisors add employees here (there is no public sign-up). */
+export default function AddEmployee() {
+  const { pathname } = useLocation()
+  const employeeBase = pathname.startsWith('/supervisor') ? '/supervisor/employees' : '/admin/employees'
+  const [created, setCreated] = useState(null)
   const [form, setForm] = useState(EMPTY)
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState('')
@@ -78,6 +79,7 @@ export default function Signup() {
   const onSubmit = async (e) => {
     e.preventDefault()
     setMessage('')
+    setCreated(null)
     const clientErrors = validate(form, photo)
     setErrors(clientErrors)
     if (Object.keys(clientErrors).length) {
@@ -86,11 +88,16 @@ export default function Signup() {
     }
     const data = new FormData()
     Object.entries(form).forEach(([k, v]) => data.append(k, k === 'id_number' ? v.replace(/\s/g, '') : v.trim?.() ?? v))
-    data.append('photo', photo)
+    if (photo) data.append('photo', photo)
     setBusy(true)
     try {
-      await api.post('/auth/signup/', data)
-      navigate('/user-login', { replace: true, state: { signedUp: true, email: form.email.trim().toLowerCase() } })
+      const { data: res } = await api.post('/auth/employees/', data)
+      setCreated(res.user)
+      setForm(EMPTY)
+      setPhoto(null)
+      setPreview('')
+      setErrors({})
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       const { message: msg, fields } = parseApiError(err)
       setErrors(fields)
@@ -107,19 +114,31 @@ export default function Signup() {
   )
 
   return (
-    <AuthShell wide>
-      <Link to="/user-login" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-700">
-        <ArrowLeft className="h-4 w-4" /> Back to sign in
-      </Link>
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create your employee account</h1>
-      <p className="mt-1.5 text-sm text-slate-500">
-        Fill in your details to start your training journey. Already have an account?{' '}
-        <Link to="/user-login" className="font-semibold text-brand-600 hover:text-brand-700">Sign in</Link>
-      </p>
+    <div>
+      <PageHeader title="Add Employee" subtitle="Create an employee account. Give them the email and password so they can sign in." />
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
+      {created && (
+        <div className="card mb-5 flex flex-col gap-3 border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-white"><Check className="h-5 w-5" /></span>
+            <div>
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-emerald-900">
+                Employee created: {created.full_name} <EmpId id={created.employee_id} />
+              </p>
+              <p className="text-sm text-emerald-800">They can now sign in with {created.email}.</p>
+            </div>
+          </div>
+          <Link to={`${employeeBase}/${created.id}`} className="btn-secondary shrink-0">
+            <UserRound className="h-4 w-4" /> View employee
+          </Link>
+        </div>
+      )}
+
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <Alert>{message}</Alert>
 
+        {/* Two sections per row on wide screens, stacked on phones/tablets. */}
+        <div className="grid gap-5 xl:grid-cols-2">
         <Section step="1" title="Personal details">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="First name" error={errors.first_name}>{input('first_name', { autoComplete: 'given-name', placeholder: 'Ravi' })}</Field>
@@ -133,7 +152,7 @@ export default function Signup() {
               </div>
             </Field>
             <Field label="Email address" error={errors.email} className="sm:col-span-2">
-              {input('email', { type: 'email', autoComplete: 'email', placeholder: 'you@company.com' })}
+              {input('email', { type: 'email', autoComplete: 'email', placeholder: 'name@company.com' })}
             </Field>
           </div>
         </Section>
@@ -169,7 +188,7 @@ export default function Signup() {
           </div>
         </Section>
 
-        <Section step="3" title="Your photo">
+        <Section step="3" title="Photo (optional)">
           <div className="flex flex-col items-center gap-4 sm:flex-row">
             <div className={`grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-dashed ${errors.photo ? 'border-red-300 bg-red-50' : 'border-slate-300 bg-slate-50'}`}>
               {preview ? <img src={preview} alt="Preview" className="h-full w-full object-cover" /> : <Camera className="h-8 w-8 text-slate-400" />}
@@ -186,7 +205,7 @@ export default function Signup() {
           </div>
         </Section>
 
-        <Section step="4" title="Set your password">
+        <Section step="4" title="Set a password">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Password" error={errors.password} hint="At least 8 characters, not too common.">
               <PasswordInput name="password" value={form.password} onChange={onChange} autoComplete="new-password"
@@ -198,21 +217,18 @@ export default function Signup() {
             </Field>
           </div>
         </Section>
+        </div>
 
         <div className="flex flex-col-reverse items-center gap-4 pt-1 sm:flex-row sm:justify-between">
-          <p className="text-sm text-slate-600">
-            Already registered?{' '}
-            <Link to="/user-login" className="font-semibold text-brand-600 hover:text-brand-700">Sign in</Link>
+          <p className="flex items-center gap-1.5 text-xs text-slate-500">
+            <Check className="h-3.5 w-3.5 text-emerald-600" /> New employees start at level L0 and get the next Emp ID automatically.
           </p>
           <button type="submit" className="btn-primary w-full px-6 py-3 sm:w-auto" disabled={busy}>
             {busy ? <Spinner className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-            {busy ? 'Creating account…' : 'Create account'}
+            {busy ? 'Creating employee…' : 'Create employee'}
           </button>
         </div>
-        <p className="flex items-center justify-center gap-1.5 text-xs text-slate-500 sm:justify-start">
-          <Check className="h-3.5 w-3.5 text-emerald-600" /> New accounts start at level L0 and can sign in immediately.
-        </p>
       </form>
-    </AuthShell>
+    </div>
   )
 }

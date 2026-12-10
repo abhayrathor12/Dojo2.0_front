@@ -65,7 +65,7 @@ function GridSkeleton() {
   )
 }
 
-export default function Employees({ apiBase = '/admin/employees', linkBase = '/admin/employees', subtitle = 'Everyone who registered through the sign-up page.', canExport = false }) {
+export default function Employees({ apiBase = '/admin/employees', linkBase = '/admin/employees', subtitle = 'Every employee account, with level and training progress.', canExport = false }) {
   const [params, setParams] = useSearchParams()
   const level = params.get('level') || ''
   const search = params.get('search') || ''
@@ -188,7 +188,7 @@ export default function Employees({ apiBase = '/admin/employees', linkBase = '/a
           <EmptyState
             icon={Users}
             title={filtered ? 'No employees match your filters' : 'No employees yet'}
-            text={filtered ? 'Try another level or search term.' : 'Employees appear here after they sign up at /signup.'}
+            text={filtered ? 'Try another level or search term.' : 'Employees appear here after an admin or supervisor adds them.'}
             action={filtered && <button className="btn-secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
           />
         )}

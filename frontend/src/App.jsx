@@ -2,9 +2,9 @@ import { Link, Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
 import ProtectedRoute, { HomeRedirect, PublicOnlyRoute } from './components/ProtectedRoute'
 import Login from './pages/auth/Login'
-import Signup from './pages/auth/Signup'
 import EmployeeDashboard from './pages/employee/Dashboard'
 import MaterialView from './pages/employee/MaterialView'
+import AddEmployee from './pages/admin/AddEmployee'
 import AdminDashboard from './pages/admin/Dashboard'
 import EmployeeDetail from './pages/admin/EmployeeDetail'
 import Employees from './pages/admin/Employees'
@@ -42,7 +42,6 @@ export default function App() {
       <Route element={<PublicOnlyRoute />}>
         <Route path="/user-login" element={<Login />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -52,6 +51,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/supervisors" element={<Supervisors />} />
+            <Route path="/admin/employees/new" element={<AddEmployee />} />
             <Route path="/admin/employees" element={<Employees canExport />} />
             <Route path="/admin/employees/:id" element={<EmployeeDetail />} />
             <Route path="/admin/training" element={<TrainingList />} />
@@ -68,6 +68,7 @@ export default function App() {
             <Route path="/supervisor/reviews/:id" element={<ReviewDetail />} />
             <Route path="/supervisor/history" element={<Reviews key="history" mode="history" />} />
             <Route path="/supervisor/employees" element={<Employees canExport apiBase="/supervisor/employees" linkBase="/supervisor/employees" subtitle="All employees, their levels and training progress." />} />
+            <Route path="/supervisor/employees/new" element={<AddEmployee />} />
             <Route path="/supervisor/employees/:id" element={<EmployeeProgress />} />
             <Route path="/supervisor/report" element={<TrainingActivity apiBase="/supervisor/activity" employeeBase="/supervisor/employees" />} />
           </Route>

@@ -1,6 +1,6 @@
 import { LogIn, Mail } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { parseApiError } from '../../api/client'
 import AuthShell from '../../components/AuthShell'
 import PasswordInput from '../../components/PasswordInput'
@@ -38,9 +38,6 @@ export default function Login() {
       <p className="mt-1.5 text-sm text-slate-500">Employees, supervisors and admins sign in here.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
-        {location.state?.signedUp && (
-          <Alert type="success">Your account has been created. Please sign in.</Alert>
-        )}
         <Alert>{error}</Alert>
 
         <Field label="Email address">
@@ -67,9 +64,8 @@ export default function Login() {
         </button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-slate-600">
-        New employee?{' '}
-        <Link to="/signup" className="font-semibold text-brand-600 hover:text-brand-700">Create an account</Link>
+      <p className="mt-8 text-center text-sm text-slate-500">
+        New employee? Ask your admin or supervisor to create your account.
       </p>
     </AuthShell>
   )

@@ -13,7 +13,7 @@ export default function ProtectedRoute({ roles }) {
   return <Outlet />
 }
 
-/** Sends a logged-in user from public pages (login/signup) to their dashboard. */
+/** Sends a logged-in user from public pages (login) to their dashboard. */
 export function PublicOnlyRoute() {
   const { user, loading } = useAuth()
   if (loading) return <FullPageLoader />

@@ -38,7 +38,7 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile icon={Users} label="Total employees" value={employees.total} sub={`${employees.active} active`} to="/admin/employees" />
-        <StatTile icon={UserPlus} label="New this week" value={employees.new_this_week} sub="Self-registered sign-ups" to="/admin/employees" />
+        <StatTile icon={UserPlus} label="New this week" value={employees.new_this_week} sub="Employees added" to="/admin/employees" />
         <StatTile icon={ShieldCheck} label="Supervisors" value={supervisors.total} sub={`${supervisors.active} active`} to="/admin/supervisors" />
         <StatTile icon={ClipboardCheck} label="Pending reviews" value={data.pending_reviews} sub={data.pending_reviews ? 'Tests waiting for a supervisor' : 'All tests reviewed'} to="/admin/report" />
       </div>
@@ -56,11 +56,11 @@ export default function AdminDashboard() {
 
         <section className="card lg:col-span-2">
           <div className="flex items-center justify-between px-5 pt-5 sm:px-6">
-            <h2 className="font-semibold text-slate-900">Recent sign-ups</h2>
+            <h2 className="font-semibold text-slate-900">Recently added</h2>
             <Link to="/admin/employees" className="text-sm font-semibold text-brand-600 hover:text-brand-700">View all</Link>
           </div>
           {recent.length === 0 ? (
-            <p className="px-6 py-10 text-center text-sm text-slate-500">No employees have registered yet.</p>
+            <p className="px-6 py-10 text-center text-sm text-slate-500">No employees have been added yet.</p>
           ) : (
             <ul className="mt-3 divide-y divide-slate-100">
               {recent.map((u) => (

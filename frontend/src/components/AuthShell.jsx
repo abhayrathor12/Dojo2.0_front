@@ -9,7 +9,7 @@ const POINTS = [
   { icon: Award, text: 'Earn level badges as you grow' },
 ]
 
-/** Split-screen frame for login and sign-up pages. */
+/** Split-screen frame for the login page. */
 export default function AuthShell({ children, wide = false }) {
   return (
     <div className="flex min-h-dvh">

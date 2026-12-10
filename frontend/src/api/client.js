@@ -2,6 +2,9 @@ import axios from 'axios'
 
 const ACCESS = 'etp_access'
 const REFRESH = 'etp_refresh'
+// Admin's own tokens, kept aside while the admin is signed in as an employee ("Open as > Employee").
+const ADMIN_ACCESS = 'etp_admin_access'
+const ADMIN_REFRESH = 'etp_admin_refresh'
 
 export const tokens = {
   get access() { return localStorage.getItem(ACCESS) },
@@ -11,8 +14,23 @@ export const tokens = {
     if (refresh) localStorage.setItem(REFRESH, refresh)
   },
   clear() {
-    localStorage.removeItem(ACCESS)
-    localStorage.removeItem(REFRESH)
+    for (const k of [ACCESS, REFRESH, ADMIN_ACCESS, ADMIN_REFRESH]) localStorage.removeItem(k)
+  },
+  /** Is an admin session parked while viewing as an employee? */
+  get hasAdmin() { return Boolean(localStorage.getItem(ADMIN_REFRESH)) },
+  /** Park the current (admin) tokens and switch to another user's tokens. */
+  switchTo(next) {
+    localStorage.setItem(ADMIN_ACCESS, localStorage.getItem(ACCESS) ?? '')
+    localStorage.setItem(ADMIN_REFRESH, localStorage.getItem(REFRESH) ?? '')
+    localStorage.setItem(ACCESS, next.access)
+    localStorage.setItem(REFRESH, next.refresh)
+  },
+  /** Go back to the parked admin tokens. */
+  restoreAdmin() {
+    localStorage.setItem(ACCESS, localStorage.getItem(ADMIN_ACCESS) ?? '')
+    localStorage.setItem(REFRESH, localStorage.getItem(ADMIN_REFRESH) ?? '')
+    localStorage.removeItem(ADMIN_ACCESS)
+    localStorage.removeItem(ADMIN_REFRESH)
   },
 }
 

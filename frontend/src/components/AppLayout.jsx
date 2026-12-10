@@ -1,10 +1,12 @@
 import {
   ArrowLeft, BookOpenCheck, ClipboardCheck, ClipboardList, GraduationCap, History, LayoutDashboard, LogOut, Menu,
-  ShieldCheck, UserCircle2, UserCog, Users, X,
+  ShieldCheck, UserCircle2, UserCog, UserPlus, Users, X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+import { parseApiError } from '../api/client'
 import { ThemeToggle } from '../context/ThemeContext'
 import LevelBadge from './LevelBadge'
 import { Avatar, Logo } from './ui'
@@ -13,18 +15,21 @@ const NAV = {
   ADMIN: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/supervisors', label: 'Supervisors', icon: ShieldCheck },
-    { to: '/admin/employees', label: 'Employees', icon: Users },
+    { to: '/admin/employees/new', label: 'Add Employee', icon: UserPlus },
+    { to: '/admin/employees', label: 'Employees', icon: Users, exact: true },
     { to: '/admin/training', label: 'Training Content', icon: BookOpenCheck },
     // Old "Reports" page is hidden for now (route /admin/reports still works).
     { to: '/admin/report', label: 'Report', icon: ClipboardList },
     { heading: 'Open as' },
     { to: '/supervisor', label: 'Supervisor', icon: UserCog, end: true },
-    { to: '/dashboard', label: 'Employee', icon: GraduationCap, end: true },
+    // Signs in as the employee set in backend OPEN_AS_EMPLOYEE_EMAIL (their real dashboard).
+    { action: 'openEmployee', label: 'Employee', icon: GraduationCap },
   ],
   SUPERVISOR: [
     { to: '/supervisor', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/supervisor/employees/new', label: 'Add Employee', icon: UserPlus },
     { to: '/supervisor/reviews', label: 'Pending Reviews', icon: ClipboardCheck },
-    { to: '/supervisor/employees', label: 'Employees', icon: Users },
+    { to: '/supervisor/employees', label: 'Employees', icon: Users, exact: true },
     { to: '/supervisor/history', label: 'Review History', icon: History },
     { to: '/supervisor/report', label: 'Report', icon: ClipboardList },
   ],
@@ -45,13 +50,42 @@ export function useViewMode() {
   return null
 }
 
+const ITEM = 'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition'
+const BACK = 'bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 hover:text-white'
+const IDLE = 'hover:bg-navy-800 hover:text-white'
+
 function Sidebar({ onNavigate }) {
-  const { user, logout } = useAuth()
+  const { user, logout, viewingAsEmployee, openAsEmployee, backToAdmin } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
   const mode = useViewMode()
-  const items = mode
-    ? [{ to: '/admin', label: 'Back to admin', icon: ArrowLeft, end: true, back: true }, { heading: `${ROLE_LABEL[mode]} view` }, ...NAV[mode]]
-    : [...(NAV[user.role] ?? []), { to: '/profile', label: 'My Profile', icon: UserCircle2 }]
+  const { pathname } = useLocation()
+  const [busy, setBusy] = useState(false)
+  const back = { label: 'Back to admin', icon: ArrowLeft, back: true }
+  const items = viewingAsEmployee
+    ? [{ ...back, action: 'backToAdmin' }, { heading: 'Employee view' }, ...NAV.EMPLOYEE, { to: '/profile', label: 'My Profile', icon: UserCircle2 }]
+    : mode
+      ? [{ ...back, to: '/admin', end: true }, { heading: `${ROLE_LABEL[mode]} view` }, ...NAV[mode]]
+      : [...(NAV[user.role] ?? []), { to: '/profile', label: 'My Profile', icon: UserCircle2 }]
+
+  const runAction = async (action) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      if (action === 'openEmployee') {
+        await openAsEmployee()
+        navigate('/dashboard')
+      } else {
+        await backToAdmin()
+        navigate('/admin')
+      }
+      onNavigate?.()
+    } catch (err) {
+      toast.error(parseApiError(err).message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const handleLogout = () => {
     logout()
@@ -64,23 +98,28 @@ function Sidebar({ onNavigate }) {
         <Logo light />
       </div>
       <div className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-navy-300/70">
-        {ROLE_LABEL[user.role]} menu
+        {viewingAsEmployee ? 'Administrator' : ROLE_LABEL[user.role]} menu
       </div>
       <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3">
-        {items.map(({ to, label, icon: Icon, end, heading, back }) => heading ? (
+        {items.map(({ to, label, icon: Icon, end, heading, back, exact, action }) => heading ? (
           <div key={heading} className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-300/70">{heading}</div>
+        ) : action ? (
+          <button key={action} type="button" onClick={() => runAction(action)} disabled={busy}
+            className={`${ITEM} text-left disabled:opacity-60 ${back ? BACK : IDLE}`}>
+            <Icon className="h-[18px] w-[18px]" />
+            {label}
+          </button>
         ) : (
           <NavLink
             key={to}
             to={to}
             end={end}
             onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                back ? 'bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 hover:text-white'
-                  : isActive ? 'bg-brand-600 text-white shadow-sm' : 'hover:bg-navy-800 hover:text-white'
-              }`
-            }
+            className={({ isActive }) => {
+              // "Employees" should not light up while on its child page "Add Employee".
+              if (exact && pathname === `${to}/new`) isActive = false
+              return `${ITEM} ${back ? BACK : isActive ? 'bg-brand-600 text-white shadow-sm' : IDLE}`
+            }}
           >
             <Icon className="h-[18px] w-[18px]" />
             {label}
@@ -104,7 +143,7 @@ function Sidebar({ onNavigate }) {
 }
 
 export default function AppLayout() {
-  const { user } = useAuth()
+  const { user, viewingAsEmployee } = useAuth()
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const mode = useViewMode()
@@ -158,7 +197,7 @@ export default function AppLayout() {
             <ThemeToggle />
             {user.role === 'EMPLOYEE' && (<><span className="hidden sm:inline-flex"><LevelBadge level={user.level} /></span><span className="sm:hidden"><LevelBadge level={user.level} showName={false} /></span></>)}
             <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 sm:inline">
-              {ROLE_LABEL[user.role]}{mode ? ` · ${ROLE_LABEL[mode]} view` : ''}
+              {viewingAsEmployee ? 'Administrator · Employee view' : `${ROLE_LABEL[user.role]}${mode ? ` · ${ROLE_LABEL[mode]} view` : ''}`}
             </span>
             <NavLink to="/profile" aria-label="My profile">
               <Avatar user={user} size="h-9 w-9" />

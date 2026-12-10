@@ -36,7 +36,7 @@ function DetailGroup({ title, children }) {
   )
 }
 
-/** Every field the employee gave at sign-up plus account details (admin sees full ID numbers). */
+/** Every field entered for the employee plus account details (admin sees full ID numbers). */
 function FullDetails({ emp }) {
   const aadhaar = emp.aadhaar_full ? formatIdInput('AADHAAR', emp.aadhaar_full) : ''
   const pan = emp.pan_full || ''
@@ -44,7 +44,7 @@ function FullDetails({ emp }) {
     <section className="card mb-6 overflow-hidden">
       <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
         <h2 className="font-semibold text-slate-900">Employee details</h2>
-        <p className="text-sm text-slate-500">Everything the employee entered at sign-up, plus account information.</p>
+        <p className="text-sm text-slate-500">All details entered for this employee, plus account information.</p>
       </div>
       <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[200px_1fr]">
         <div className="flex flex-col items-center gap-2 lg:items-start">
@@ -70,7 +70,7 @@ function FullDetails({ emp }) {
             <Info icon={Phone} label="Mobile" value={emp.mobile && `+91 ${emp.mobile}`} />
           </DetailGroup>
           <DetailGroup title="ID proof">
-            <Info icon={BadgeCheck} label="ID given at sign-up" value={emp.id_type_label} className="sm:col-span-2" />
+            <Info icon={BadgeCheck} label="ID proof type" value={emp.id_type_label} className="sm:col-span-2" />
             <Info icon={IdCard} label="Aadhaar number" value={aadhaar || 'Not given'} />
             <Info icon={CreditCard} label="PAN number" value={pan || 'Not given'} />
           </DetailGroup>
